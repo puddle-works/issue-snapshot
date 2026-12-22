@@ -1,0 +1,65 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: the whole answer, oldest first",
+        "AC1: age by the day, no author, one issue",
+        "AC1: more labels than are read",
+        "AC1: 100 are all listed; of more, the 100 oldest and how many are not",
+        "the recipe answers both agreed phrases, in any letter case"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: only a merged closing pull request marks an issue",
+        "AC2: merged into another branch, and reopened after",
+        "AC2: a closing pull request of another repository"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: opened, closed and reopened",
+        "AC3: nothing changed, also when an old issue only got a comment",
+        "AC3: at most 20 of each are written out; the result has them all",
+        "the 100: moving in or out of it is no change",
+        "the 100: what is opened or closed beyond it is still reported",
+        "what happens during a run is reported once, by the next"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: no open issues, on the first run and later",
+        "AC4: no open issues any more: that first, then what closed",
+        "the recipe shows the answer's text, and the agreed empty answer"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: missing, forbidden or without issues: said, and nothing kept",
+        "AC5: a run that can't read the list fails and keeps nothing",
+        "AC5: a name that is no owner/name is refused before any call"
+      ]
+    },
+    {
+      "id": "AC6",
+      "tests": [
+        "AC6: which messages name an issue",
+        "AC6: a commit older than the issue is not about it",
+        "AC6: commits are asked of the default branch's head, by committer date",
+        "AC6: commits never mark an issue as fixed",
+        "AC6: 1,000 commits read and more there: how far back is said",
+        "AC6: 500 commits need a second round, and all are counted"
+      ],
+      "manual": {
+        "check": "The tests show only that commits are asked of the default branch's head, so I checked other branches on GitHub. puddlerouter's puck/20-commit-message-checks has 4 commits naming open issue #20 that are not on main; the real answer shows no commits for #20. For #15, main has 1 such commit and another branch 2 more; the answer says 1.",
+        "by": "independent reviewer",
+        "passed": true
+      }
+    }
+  ]
+}

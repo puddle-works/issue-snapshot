@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/issue-snapshot",
+  "version": "2026.12.22.1",
+  "reviewedAt": "2026-12-22T15:21:31Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "carried from round 2: No setting, token or secret is read or stored; gh uses its own sign-in. The added lines of round 2 were scanned too: no key, email or home path."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "carried from round 2: One info line on entry with a structured placeholder and a cleaned value; nothing sensitive. There is no completion line; the result itself says what was done."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "carried from round 2: Round 2 changes only what is said. With the made-up GitHub, a partial read says not all updated issues could be read, and a first page that timed out says the next run looks again, which it does. The rest is carried from round 1."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "51 tests pass. With round 2's commits.ts put back 1 test fails, and with its text.ts 1 fails, so D1 and D4 each have a test that needs the fix. D3 is README text only and has no test."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "carried from round 2: The result is written before the snapshot, so a failed write leaves changes new. The old date is kept when a list gave no page. A change during a run is told by the next. A second real run says nothing changed."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "carried from round 2: Only GraphQL queries and one commits GET. Paging, caps and partial errors are handled and said. No retry on rate limits; the parts are said to be unchecked, or the run fails. Round 2 changes no call; real reads of cli/cli and denoland/std still worked."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "The new expression takes at most 19 ms on 14 odd messages of about 1 million characters, long digit runs and ranges included. The rest is carried from round 2: All calls share 7 s; a call over its limit is killed by its own handle and the timer is cleared."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "The added lines were scanned: no home path, address or credential, and the tests use placeholder names. The new README sentence is right except when only one of the two lists can't be read at all (finding E2, low)."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "carried from round 2: Plain z.object throughout, no passthrough. Every result and snapshot field is written and none is extra; caps show in total, labelCount, closingLeft, moreMentions, partial and commitsReadBackTo."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "carried from round 2: result: infinite, 20 versions. snapshot: infinite, 100 versions per repository."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "carried from round 2: One read-only method; it manages no resource."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "na",
+      "note": "carried from round 2: No method changes anything outside swamp's own data."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "carried from round 2: result, and snapshot-<GitHub's repository number>; they can't collide. Real runs on three repositories kept three separate snapshots."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "carried from round 2: Uses dataRepository.getContent, not readResource, on purpose: the snapshot is a file, and a title must not be resolved as a vault reference. swamp's extension API reference documents this call."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "carried from round 2: First version, never published."
+    }
+  ]
+}
