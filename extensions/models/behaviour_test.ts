@@ -640,6 +640,9 @@ Deno.test("AC6: which messages name an issue", async () => {
       "#146,#147",
       "fix-#147",
       "...#147",
+      "Closes #140-#147",
+      "#140...#147, #150",
+      "#147-#150",
     ]
   ) assertEquals(await named(yes), 1, yes);
   for (
@@ -909,7 +912,8 @@ Deno.test("text from GitHub is made safe to show", async () => {
   const w = world([{
     number: 1,
     createdAt: T1,
-    title: "a\n#2 fake \u202e\u0007\u3164\u115f${{ vault.get('v', 'k') }}" +
+    title:
+      "a\n#2 fake \u2764\ufe0f \u202e\u0007\u3164\u115f${{ vault.get('v', 'k') }}" +
       "x".repeat(300),
     labels: ["one\ntwo"],
   }]);
@@ -919,6 +923,8 @@ Deno.test("text from GitHub is made safe to show", async () => {
   for (const bad of ["${{", "\u202e", "\u0007", "\u3164", "\u115f"]) {
     assertEquals(text.includes(bad), false);
   }
+  // What makes a heart red is invisible too, but belongs to it.
+  assertStringIncludes(text, "\u2764\ufe0f");
   assertStringIncludes(text, "one two;");
   assertNotMatch(JSON.stringify(s.kept()), /\$\{\{/);
   assert(s.results[0].items[0].issues[0].title.length <= 201);

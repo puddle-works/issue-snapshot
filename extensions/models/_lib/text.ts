@@ -11,7 +11,7 @@
  */
 export function clean(text: string, max = 100): string {
   const line = text.replace(/\s+/gu, " ").replace(
-    /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,
+    /(?!\p{Variation_Selector})[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,
     "",
   )
     .replaceAll("${{", "$ {{").trim();

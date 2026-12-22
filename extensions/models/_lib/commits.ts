@@ -42,13 +42,13 @@ const FILTER =
 
 /**
  * The numbers of the issues of `repo` that a commit message names: as `#12`,
- * or as `owner/name#12` when that is `repo`.
+ * or as `owner/name#12` when that is `repo`. Of a range, `#12-#14`, both ends.
  */
 export function numbersIn(message: string, repo: string): Set<number> {
   const numbers = new Set<number>();
   for (
-    const [, before, number] of message.matchAll(
-      /(?<![\w./&#-])([\w./-]*)#(\d+)(?!\w)/g,
+    const [, before = "", number] of message.matchAll(
+      /(?:(?<![\w./&#-])([\w./-]*)|(?<=#\d+[.-]{1,3}))#(\d+)(?!\w)/g,
     )
   ) {
     const named = before.includes("/")
