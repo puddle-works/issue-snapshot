@@ -77,3 +77,96 @@ It holds one puddle: one extension with one bounded purpose.
 
 [adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
 [ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+
+<!-- BEGIN puddleworks-factory app section -->
+# issue-snapshot
+
+GitHub issue snapshot and fix status. Built by puddleworks-factory from the app spec `issue-snapshot`;
+the specification below was agreed before it was handed over.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/9fda4a83-95ba-408a-a2cb-bbb999bcef8f), version 2, hash `2a0680137a584d1e2af7c2a063b37cda24de344488d0cf88fcc454bc5e99f368`.
+
+## Bounded purpose
+
+For one GitHub repository, record its open issues with the pull requests and default-branch commits that name them as a snapshot, flag the ones a merged closing pull request has probably fixed, and answer what was opened and closed since the previous snapshot, read-only and without calling a model.
+
+## Inputs (the run form)
+
+- `repo` (string, required) — The GitHub repository to read, as owner/name, such as octocat/hello-world.
+
+## Settings (set once per model instance)
+
+None.
+
+## Output
+
+One snapshot per run, kept in swamp data per repository as the one the next run compares with. For each open issue, oldest first, up to the 100 oldest: number, title, author, created and updated dates, age, labels and comment count; the pull requests that close or mention it, each with its state (open, merged or closed); and the commits on the default branch that name it, with how many and the latest one's id and date. An open issue with a merged closing pull request is marked as probably fixed by that pull request; a mention or a commit never marks it. The answer starts with the number of open issues, then the issues opened and closed since the previous snapshot with when that was, or that there is no earlier snapshot, then the issues; with more than 100 open it says how many are not listed. If the pull requests or commits of an issue could not be read in time, the answer says they were not checked rather than that there are none. With no open issues the answer is "No open issues.", followed by any closed since the previous snapshot. A repository that does not exist or cannot be read is reported as such, and nothing is recorded for it.
+
+## Out of scope
+
+- Filing, closing, labelling or commenting on issues (#85)
+- Several repositories in one run, or a whole owner (#100)
+- Ranking issues by importance
+
+Anything on this list, or anything beyond the purpose above, needs a new
+spec. Do not add it here, and do not add permissions or secrets the
+settings above do not name.
+
+## Finishing the draft
+
+1. Replace the `run` stub in `extensions/models/issue_snapshot.ts` with the
+   real behaviour. Keep the argument names: the workflow and the run form
+   depend on them.
+2. Give `ResultSchema.items` the shape of the output above, and add tests for
+   the behaviour to `extensions/models/issue_snapshot_test.ts`. Leave the
+   generated tests as they are: they stub `run`, so they keep passing. Tests
+   of the behaviour call `run` directly with working settings.
+3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
+   same flags to the "Test it" command in `README.md` and to the test commands
+   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
+   `test` target.
+4. `deno check` and `deno test` must pass before review.
+
+A web UI is Preact rendered on the server, written with `h()` in `.ts`,
+because the swamp registry rejects `.tsx`. The Factory's viewer works this
+way.
+
+## Recipe
+
+These phrases were agreed for this app:
+
+- "open issues in puddle-works/puddleworks-factory": puddle-works/puddleworks-factory's open issues, oldest first, with age, labels and comments, any that look already fixed, any named by commits on the default branch, and what changed since the last snapshot.
+- "open issues in puddle-works/puddlerouter": The same for puddle-works/puddlerouter.
+
+`workflows/workflow-issue-snapshot-recipe.yaml` sends them to `run`. To finish it:
+
+1. In its `puddlerouterRecipe` tag, set `each.line` to one line of the answer,
+   using fields of each item in `items`, like `{title}`, and make
+   `template` read as the answer should.
+2. You may widen `pattern`, but must not drop an example phrase.
+3. Readiness checks each phrase, and the build result reports how each went.
+
+A recipe calls one method, and has 10 s to answer before the router gives up on it.
+
+- If the entry point ends up with several steps, keep one method that does them
+  all by calling the code directly, and point the recipe at it. Never start
+  `swamp` on the same instance from a method: it waits on its own lock until it
+  fails.
+- If that takes too long, or a step belongs to another extension, add a method
+  that answers from the latest stored result (`context.readResource`), starts
+  nothing new, and says so when nothing has run yet. In the recipe workflow, set
+  `methodName`, and `dataName`, `each` and `template` to fit it.
+- If it needs free text, no recipe can call it: delete the file, take it out of
+  the manifest's `workflows:` and remove the manifest's `puddlerouter-recipe` label.
+  Readiness says so, and no example is reported.
+
+If the recipe's method changes nothing at all, add `effects-read` to the
+manifest's labels: the recipe then answers without asking first, and readiness
+runs it to time it. Otherwise readiness doesn't run it, so time it yourself on
+something safe.
+
+Whoever installs it needs the model instance `issue-snapshot-model`.
+A collective other than `@puddleworks` also needs an `allow:` entry in their
+`puddlerouter.yaml`.
+
+<!-- END puddleworks-factory app section -->

@@ -1,0 +1,106 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "9fda4a83-95ba-408a-a2cb-bbb999bcef8f",
+    "title": "GitHub issue snapshot and fix status",
+    "initialDescription": "Snapshot the issues and pull requests of a repository and report whether open issues are already fixed, referenced or merged.",
+    "currentProcess": "Done by hand today, with gh issue list and gh pr view, one repository at a time.",
+    "url": "http://127.0.0.1:3002/requests/9fda4a83-95ba-408a-a2cb-bbb999bcef8f"
+  },
+  "specification": {
+    "version": 2,
+    "problemStatement": "To review a repo's backlog, or to see whether issues have already been fixed, I list open issues with gh issue list across several repos and check each issue by hand for a closing PR or a merged reference.",
+    "desiredOutcome": "A swamp behavior, @puddleworks/issue-snapshot, that for a GitHub repository records its open issues (number, title, age, labels, comments, last update) and, for each, whether a pull request references it and whether that PR is merged, open or closed, and which commits on the default branch name it, and answers what changed since the previous snapshot. A recipe answers \"open issues in puddle-works/puddleworks-factory\" without calling a model.",
+    "scope": {
+      "in": [
+        "A repository as owner/name, read with gh",
+        "Open issues: number, title, author, created and updated dates, labels and comment count, oldest first; up to the 100 oldest, and the answer says how many more there are",
+        "Per issue: pull requests that close or mention it, with their state; an open issue with a merged closing PR is flagged as probably fixed",
+        "Per issue: commits on the default branch that name it, with the latest one's id and date; these are shown but never flag an issue as probably fixed, since naming an issue is not proof of a fix",
+        "A snapshot per repository in swamp data, and the issues opened and closed since the previous one"
+      ],
+      "out": [
+        "Filing, closing, labelling or commenting on issues (#85)",
+        "Several repositories in one run, or a whole owner (#100)",
+        "Ranking issues by importance"
+      ]
+    },
+    "constraints": [
+      "Read-only on GitHub",
+      "Answered without calling any model"
+    ],
+    "assumptions": [
+      "gh is signed in with access to the repository"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"open issues in puddle-works/puddleworks-factory\", it answers each open issue oldest first with number, title, age, labels and comment count; with more than 100 open it answers the 100 oldest and says how many more there are"
+      },
+      {
+        "id": "AC2",
+        "text": "An open issue whose closing PR is merged is flagged as probably fixed, naming the PR"
+      },
+      {
+        "id": "AC3",
+        "text": "On a second run, it lists issues opened and closed since the previous snapshot"
+      },
+      {
+        "id": "AC4",
+        "text": "When there are no open issues, the answer is \"No open issues.\""
+      },
+      {
+        "id": "AC5",
+        "text": "A repository that does not exist or cannot be read is reported as such"
+      },
+      {
+        "id": "AC6",
+        "text": "An open issue named by commits on the default branch shows how many and the latest one's id and date, and is not flagged as probably fixed because of them; a commit that is only on another branch is not counted"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "open issues in puddle-works/puddleworks-factory",
+          "answer": "puddle-works/puddleworks-factory's open issues, oldest first, with age, labels and comments, any that look already fixed, any named by commits on the default branch, and what changed since the last snapshot."
+        },
+        {
+          "phrase": "open issues in puddle-works/puddlerouter",
+          "answer": "The same for puddle-works/puddlerouter."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "repo",
+          "shape": "repo"
+        }
+      ],
+      "whenEmpty": "No open issues.",
+      "candidateExtensions": [
+        "@webframp/github"
+      ]
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    },
+    "changeSummary": "Also show default-branch commits that name an issue, use a public example repository, and answer at most the 100 oldest open issues."
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "owner",
+      "email": ""
+    },
+    "agreedAt": "2026-12-22T14:19:27.301Z",
+    "specHash": "2a0680137a584d1e2af7c2a063b37cda24de344488d0cf88fcc454bc5e99f368"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "owner",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-22T14:19:28.809Z"
+}
