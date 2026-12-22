@@ -1,0 +1,65 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: closed as completed by a pull request",
+        "the recipe takes both agreed phrases, and the short form"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: closed by a commit, with a merged linked pull request",
+        "the recipe takes both agreed phrases, and the short form"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: not planned and duplicate are never done, whatever is merged"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: open with a merged linked pull request among others",
+        "AC4: reopened after the merge, with what closed it before left out",
+        "AC4: merged into another branch, and in another repository"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: nothing linked, closed by a commit",
+        "AC5: nothing linked, closed by hand",
+        "AC5: nothing linked, still open",
+        "AC5: by hand with a linked pull request doesn't say there is none"
+      ]
+    },
+    {
+      "id": "AC6",
+      "tests": [
+        "AC6: a missing number and a missing repository are not found"
+      ]
+    },
+    {
+      "id": "AC7",
+      "tests": [
+        "AC7: one GraphQL query, which can only read, and nothing slips into it"
+      ]
+    },
+    {
+      "id": "AC8",
+      "tests": [
+        "AC8: a pull request's number"
+      ]
+    },
+    {
+      "id": "AC9",
+      "tests": [
+        "AC9: status between two snapshots changes neither the next answer nor what is kept"
+      ]
+    }
+  ]
+}

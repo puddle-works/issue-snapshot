@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/issue-snapshot",
+  "version": "2026.12.22.2",
+  "reviewedAt": "2026-12-22T17:37:42Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "No token is read, passed or stored; gh uses its own sign-in. The query asks for no title, body or author."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "status logs its start at info with placeholders and a cleaned repo, and nothing sensitive. Like run, it logs no completion line; swamp reports that."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Fed 16 partial or odd answers: not found is told apart from other failures, refused parts are said to be unread, and other failures throw before anything is written."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "75 tests pass; the test bodies cover every criterion and the failure paths. Five of six mutations were caught; the sixth is low finding C1."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Read-only on GitHub, with one write at the end. Repeated live runs gave no conflict and left the snapshots alone."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "The query ran against live GitHub for issues and a pull request. Up to 100 linked pull requests are read and the rest counted from totalCount. One query a call, with no retry."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "One gh process, killed at the shared 7-second limit, with its timer cleared. That code is unchanged."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Searched the diff for home paths, emails and tokens: none. Examples use octocat and example names; the agreed phrases name public repositories; the request link is a loopback address."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Compared every field written with StatusResultSchema: all are declared and filled, with no passthrough. linkedLeft says how many linked pull requests were not read."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "The new status resource has an infinite lifetime and keeps 20 versions, as the plan says."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "A read-only query; it manages no resource."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "na",
+      "note": "No method changes anything outside swamp's own data."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "status writes only status/status; run writes result and snapshot-<id>. No clash in a live repo holding all three."
+    },
+    {
+      "id": "data-access",
+      "verdict": "na",
+      "note": "status reads no stored data. How run reads its snapshot is unchanged."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Model and manifest are both 2026.12.22.2, with an upgrade that changes nothing. An instance set to 2026.12.22.1 ran status."
+    }
+  ]
+}
