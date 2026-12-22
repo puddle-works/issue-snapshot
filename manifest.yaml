@@ -1,7 +1,7 @@
 manifestVersion: 1
 name: "@puddleworks/issue-snapshot"
-version: "2026.12.22.1"
-description: "For one GitHub repository, record its open issues with the pull requests and default-branch commits that name them as a snapshot, flag the ones a merged closing pull request has probably fixed, and answer what was opened and closed since the previous snapshot, read-only and without calling a model."
+version: "2026.12.22.2"
+description: "For one GitHub repository, record its open issues with the pull requests and default-branch commits that name them as a snapshot, flag the ones a merged closing pull request has probably fixed, and answer what was opened and closed since the previous snapshot; and for one issue, say whether it is done, by its close reason, what closed it and its linked pull requests; read-only and without calling a model."
 repository: "https://github.com/puddle-works/issue-snapshot"
 license: MIT
 visibility: public
@@ -17,3 +17,4 @@ models:
 workflows:
   - workflow-issue-snapshot.yaml
   - workflow-issue-snapshot-recipe.yaml
+  - workflow-issue-status-recipe.yaml

@@ -88,11 +88,13 @@ Spec: [where it was agreed](http://127.0.0.1:3002/requests/9fda4a83-95ba-408a-a2
 
 ## Bounded purpose
 
-For one GitHub repository, record its open issues with the pull requests and default-branch commits that name them as a snapshot, flag the ones a merged closing pull request has probably fixed, and answer what was opened and closed since the previous snapshot, read-only and without calling a model.
+For one GitHub repository, record its open issues with the pull requests and default-branch commits that name them as a snapshot, flag the ones a merged closing pull request has probably fixed, and answer what was opened and closed since the previous snapshot; and for one issue, say whether it is done, by its close reason, what closed it and its linked pull requests; read-only and without calling a model.
 
 ## Inputs (the run form)
 
 - `repo` (string, required) — The GitHub repository to read, as owner/name, such as octocat/hello-world.
+
+`status`, which has no run form, takes `repo` and `number` (integer, required), the issue's number.
 
 ## Settings (set once per model instance)
 
@@ -100,7 +102,7 @@ None.
 
 ## Output
 
-One snapshot per run, kept in swamp data per repository as the one the next run compares with. For each open issue, oldest first, up to the 100 oldest: number, title, author, created and updated dates, age, labels and comment count; the pull requests that close or mention it, each with its state (open, merged or closed); and the commits on the default branch that name it, with how many and the latest one's id and date. An open issue with a merged closing pull request is marked as probably fixed by that pull request; a mention or a commit never marks it. The answer starts with the number of open issues, then the issues opened and closed since the previous snapshot with when that was, or that there is no earlier snapshot, then the issues; with more than 100 open it says how many are not listed. If the pull requests or commits of an issue could not be read in time, the answer says they were not checked rather than that there are none. With no open issues the answer is "No open issues.", followed by any closed since the previous snapshot. A repository that does not exist or cannot be read is reported as such, and nothing is recorded for it.
+One snapshot per run, kept in swamp data per repository as the one the next run compares with. For each open issue, oldest first, up to the 100 oldest: number, title, author, created and updated dates, age, labels and comment count; the pull requests that close or mention it, each with its state (open, merged or closed); and the commits on the default branch that name it, with how many and the latest one's id and date. An open issue with a merged closing pull request is marked as probably fixed by that pull request; a mention or a commit never marks it. The answer starts with the number of open issues, then the issues opened and closed since the previous snapshot with when that was, or that there is no earlier snapshot, then the issues; with more than 100 open it says how many are not listed. If the pull requests or commits of an issue could not be read in time, the answer says they were not checked rather than that there are none. With no open issues the answer is "No open issues.", followed by any closed since the previous snapshot. A repository that does not exist or cannot be read is reported as such, and nothing is recorded for it. The `status` method, for one issue given by repository and number, answers its state and close reason, what closed it (a pull request, a commit, a project's automation or a person by hand), each linked pull request with its state and merge commit, and a verdict: done, closed without a fix, open with a merged fix, or not done. A pull request's number is answered as one, and a number or repository that does not exist as not found. It keeps no title or text of the issue, and no snapshot.
 
 ## Out of scope
 
@@ -121,7 +123,10 @@ settings above do not name.
 - `_lib/changes.ts`: opened, closed and reopened, from GitHub's own dates. Never work them out
   from which issues are listed: an issue moves in and out of the oldest 100 without being opened
   or closed.
-- `_lib/answer.ts`: the text. `_lib/testing.ts`: the made-up GitHub the tests use.
+- `_lib/status.ts` and `_lib/status_answer.ts`: the `status` method. One query, which asks for no
+  title, text or author. The verdict takes the close reason first, so an issue closed as not planned
+  or as a duplicate is never done, whatever is merged. It keeps no snapshot and reads none.
+- `_lib/answer.ts`: the text of `run`. `_lib/testing.ts`: the made-up GitHub the tests use.
 
 ## Recipe
 
@@ -133,6 +138,15 @@ These phrases were agreed for this app:
 `workflows/workflow-issue-snapshot-recipe.yaml` sends them to `run`. Its answer is the item's
 `text`, as one item, since the recipe engine cuts a list at 20 lines. Don't drop an example phrase
 from its `pattern`.
+
+A later request
+([version 2](http://127.0.0.1:3002/requests/7e13a390-c02b-4313-9dbe-93f8655f3f27)) agreed these:
+
+- "https://github.com/puddle-works/puddlerouter/issues/44 - is this done?"
+- "https://github.com/puddle-works/puddleworks-capture/issues/89 - is this done?"
+
+`workflows/workflow-issue-status-recipe.yaml` sends them to `status`. Its `empty` is never shown, as
+there is always one item: the method writes the same sentence itself.
 
 A recipe calls one method, and has 10 s to answer before the router gives up on it.
 

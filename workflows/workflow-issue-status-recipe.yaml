@@ -1,0 +1,40 @@
+id: b0eb3a52-2b0e-49d5-a3db-e6ff3d660b90
+name: "@puddleworks/issue-status-recipe"
+description: "Answer whether one GitHub issue is done."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"issue-status","extension":"@puddleworks/issue-snapshot","pattern":"(?:https://github\\.com/)?([\\w-]+/[\\w.-]+)(?:/issues/|#)([1-9]\\d{0,5})(?:#[\\w-]+)?(?: [-–—])? is this done(?: ?[?.!]+)?","dataName":"status","inputs":{"repo":{"capture":1,"as":"repo"},"number":{"capture":2,"as":"int"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"No pull request is linked to this issue.","source":{"url":"http://127.0.0.1:3002/requests/7e13a390-c02b-4313-9dbe-93f8655f3f27","version":2}}'
+
+inputs:
+  type: object
+  properties:
+    repo:
+      type: string
+      description: "The issue's GitHub repository, as owner/name, such as octocat/hello-world."
+    number:
+      type: integer
+      description: "The issue's number."
+  required:
+    - repo
+    - number
+
+jobs:
+  - name: main
+    description: "Ask about one issue for a phrase agreed for it."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: status
+        description: "Read one issue's state, what closed it and its linked pull requests, and say whether it is done."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: issue-snapshot-model
+          methodName: status
+          inputs:
+            repo: ${{ inputs.repo }}
+            number: ${{ inputs.number }}

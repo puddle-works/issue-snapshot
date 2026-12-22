@@ -6,6 +6,7 @@
  * request has probably fixed, and tell what was opened and closed since the
  * previous snapshot. It reads GitHub with gh, changes nothing there and calls
  * no model; each run is kept in swamp data as the one the next compares with.
+ * Its `status` method says whether one issue is done, and keeps no snapshot.
  *
  * Out of scope:
  * - Filing, closing, labelling or commenting on issues (#85)
@@ -36,7 +37,11 @@ import {
   ReportSchema,
   type Snapshot,
   SnapshotSchema,
+  type StatusReport,
+  StatusReportSchema,
 } from "./_lib/schema.ts";
+import { readStatus } from "./_lib/status.ts";
+import { statusReport } from "./_lib/status_answer.ts";
 import { clean } from "./_lib/text.ts";
 
 /** Settings fixed once per model instance by the builder, not the person running it. */
@@ -112,8 +117,42 @@ export function run(
   return runWith(args, realGh);
 }
 
-/** What the run method calls. Tests swap `run` here to check the wiring without the real behaviour. */
-export const behaviour = { run };
+/** Arguments for `status`: the one issue asked about. */
+export const StatusArgsSchema = z.object({
+  repo: z.string().min(1).describe(
+    "The issue's GitHub repository, as owner/name, such as octocat/hello-world.",
+  ),
+  number: z.number().int().min(1).max(2_147_483_647).describe(
+    "The issue's number.",
+  ),
+});
+/** The issue one `status` asks about. */
+export type StatusArgs = z.infer<typeof StatusArgsSchema>;
+
+/** One status: the report on the issue, as its one item. */
+export const StatusResultSchema = z.object({
+  args: StatusArgsSchema,
+  items: z.array(StatusReportSchema).describe("The report, as one item."),
+  ranAt: z.iso.datetime(),
+});
+
+/** Asks about one issue with the given gh and clock. It changes nothing. */
+export async function statusWith(
+  args: StatusArgs,
+  gh: Gh,
+  now: () => number = Date.now,
+): Promise<StatusReport> {
+  const [owner, name] = parseRepo(args.repo);
+  return statusReport(
+    await readStatus(new Asker(gh, now), owner, name, args.number),
+  );
+}
+
+/** What the methods call. Tests swap these to check the wiring without the real behaviour. */
+export const behaviour = {
+  run,
+  status: (args: StatusArgs): Promise<StatusReport> => statusWith(args, realGh),
+};
 
 const DAY_MS = 86_400_000;
 /** The day a date is on, counted in days. */
@@ -260,16 +299,31 @@ function kept(context: MethodContext, id: number) {
   };
 }
 
-/** The `@puddleworks/issue-snapshot` model: one `run` method that writes one result and keeps the snapshot. */
+/** The `@puddleworks/issue-snapshot` model: `run` writes one result and keeps the snapshot; `status` writes one status. */
 export const model = {
   type: "@puddleworks/issue-snapshot",
-  version: "2026.12.22.1",
+  version: "2026.12.22.2",
+  upgrades: [
+    {
+      toVersion: "2026.12.22.2",
+      description:
+        "Adds status. The settings, run and its records are unchanged. No data migration required.",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+  ],
   globalArguments: GlobalArgsSchema,
   resources: {
     result: {
       description:
         "The report on one repository, as one item: its open issues, oldest first and at most 100, with the pull requests and default-branch commits that name them, and what was opened and closed since the previous snapshot. `text` is the whole answer. No item when no issue is open and nothing changed.",
       schema: ResultSchema,
+      lifetime: "infinite" as const,
+      garbageCollection: 20,
+    },
+    status: {
+      description:
+        "Whether one issue is done, as one item: its state and close reason, what closed it, the pull requests linked to it and a verdict. `text` is the whole answer. A pull request's number, and one that is not found, are said to be that.",
+      schema: StatusResultSchema,
       lifetime: "infinite" as const,
       garbageCollection: 20,
     },
@@ -318,6 +372,27 @@ export const model = {
         ];
         for (const write of keep) dataHandles.push(await write());
         return { dataHandles };
+      },
+    },
+    status: {
+      description:
+        "For one GitHub issue, say whether it is done: its state and close reason, what closed it, each linked pull request with its state and merge commit, and a one-line verdict, read-only and without calling a model.",
+      arguments: StatusArgsSchema,
+      execute: async (args: StatusArgs, context: MethodContext) => {
+        context.logger?.info("Reading issue {number} of {repo}", {
+          number: args.number,
+          repo: clean(args.repo),
+        });
+        const items = [await behaviour.status(args)];
+        return {
+          dataHandles: [
+            await context.writeResource("status", "status", {
+              args,
+              items,
+              ranAt: new Date().toISOString(),
+            }),
+          ],
+        };
       },
     },
   },

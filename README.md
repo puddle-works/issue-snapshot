@@ -1,6 +1,6 @@
 # GitHub issue snapshot and fix status
 
-For one GitHub repository, record its open issues with the pull requests and default-branch commits that name them as a snapshot, flag the ones a merged closing pull request has probably fixed, and answer what was opened and closed since the previous snapshot, read-only and without calling a model.
+For one GitHub repository, record its open issues with the pull requests and default-branch commits that name them as a snapshot, flag the ones a merged closing pull request has probably fixed, and answer what was opened and closed since the previous snapshot; and for one issue, say whether it is done, by its close reason, what closed it and its linked pull requests; read-only and without calling a model.
 
 ## For the user
 
@@ -33,7 +33,30 @@ Closed: #17 Add a dark theme
   1 day old; no labels; 1 comment; by sam; updated 2026-12-21
 ```
 
-Good to know:
+Or ask whether one issue is done: "https://github.com/octocat/hello-world/issues/3 - is this done?",
+or "octocat/hello-world#3 is this done". It answers the issue's state and close reason, what closed
+it, the pull requests linked to it, and a verdict:
+
+```text
+Issue 3 in octocat/hello-world: closed as completed on 2026-12-19.
+Closed by pull request #38.
+Linked pull request #38: merged on 2026-12-18, merge commit 1a2b3c4.
+Verdict: done.
+```
+
+| Verdict | When |
+|---|---|
+| closed without a fix | closed as not planned or as a duplicate, whatever is merged |
+| done | closed as completed; it says so when GitHub shows no commit or pull request for the fix |
+| open with a merged fix | open, and a linked pull request is merged |
+| not done | any other open issue |
+
+- **"Closed by hand"** means GitHub names no pull request or commit that closed it. A script that
+  closed it through GitHub's API looks the same.
+- **A pull request's number** is answered as one, with its state and merge commit.
+- **No title or text of the issue is read or kept**, and nothing changes in the snapshots.
+
+Good to know about the list of open issues:
 
 - **Only a merged closing pull request marks an issue as probably fixed.** That is one GitHub
   lists under the issue's Development links. A mention or a commit is shown, but proves nothing.
@@ -79,6 +102,7 @@ Run it:
 
 ```bash
 swamp workflow run @puddleworks/issue-snapshot --input repo=<repo>
+swamp model method run issue-snapshot-model status --input repo=<repo> --input number=<number>
 ```
 
 Test it:
@@ -90,7 +114,9 @@ $DENO test --allow-read extensions/models/
 ```
 
 Each run is kept in swamp data as `snapshot-<GitHub's number for the repository>`, 100 versions
-of each. The recipe is `workflows/workflow-issue-snapshot-recipe.yaml`.
+of each. The latest answer about one issue is
+`status`. The recipes are `workflows/workflow-issue-snapshot-recipe.yaml` and
+`workflows/workflow-issue-status-recipe.yaml`.
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
 dry run needs two repository secrets, `SWAMP_API_KEY` and

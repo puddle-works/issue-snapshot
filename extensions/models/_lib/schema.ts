@@ -98,3 +98,55 @@ export const SnapshotSchema = z.object({
 });
 /** What is kept of one run. */
 export type Snapshot = z.infer<typeof SnapshotSchema>;
+
+const VERDICTS = [
+  "done",
+  "closed without a fix",
+  "open with a merged fix",
+  "not done",
+] as const;
+
+/** Whether one issue is done: the one item of a status. */
+export const StatusReportSchema = z.object({
+  repo: z.string(),
+  number: z.number().int(),
+  kind: z.enum([
+    "issue",
+    "pull-request",
+    "no-such-number",
+    "no-such-repo",
+    "unreadable",
+  ]).describe("What the number turned out to be."),
+  state: z.enum(["open", "closed", "merged"]).nullable(),
+  reason: z.string().nullable().describe(
+    "GitHub's reason for closing it; null when open or not given.",
+  ),
+  closedAt: z.string().nullable(),
+  closedBy: z.object({
+    kind: z.enum([
+      "pull-request",
+      "commit",
+      "project",
+      "hand",
+      "not-told",
+      "unreadable",
+    ]),
+    repo: z.string().nullable(),
+    number: z.number().int().nullable(),
+    sha: z.string().nullable(),
+  }).nullable().describe("What closed the issue; null when it is open."),
+  linked: z.array(PullSchema.extend({ mergeCommit: z.string().nullable() }))
+    .describe("The pull requests linked to the issue as closing it."),
+  linkedLeft: z.number().int().describe(
+    "Linked pull requests that could not be read.",
+  ),
+  reopenedAt: z.string().nullable(),
+  mergeCommit: z.string().nullable().describe("Of a merged pull request."),
+  mergedAt: z.string().nullable().describe("Of a merged pull request."),
+  verdict: z.enum(VERDICTS).nullable().describe(
+    "Null for anything but an issue, or a close reason that is not known.",
+  ),
+  text: z.string().describe("The answer as text."),
+});
+/** Whether one issue is done. */
+export type StatusReport = z.infer<typeof StatusReportSchema>;
