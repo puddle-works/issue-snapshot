@@ -10,7 +10,45 @@ Your builder will give you a one-line command to run it. It asks for the values 
 |---|---|---|
 | The GitHub repository to read, as owner/name, such as octocat/hello-world. | string | required |
 
-**You get:** One snapshot per run, kept in swamp data per repository as the one the next run compares with. For each open issue, oldest first, up to the 100 oldest: number, title, author, created and updated dates, age, labels and comment count; the pull requests that close or mention it, each with its state (open, merged or closed); and the commits on the default branch that name it, with how many and the latest one's id and date. An open issue with a merged closing pull request is marked as probably fixed by that pull request; a mention or a commit never marks it. The answer starts with the number of open issues, then the issues opened and closed since the previous snapshot with when that was, or that there is no earlier snapshot, then the issues; with more than 100 open it says how many are not listed. If the pull requests or commits of an issue could not be read in time, the answer says they were not checked rather than that there are none. With no open issues the answer is "No open issues.", followed by any closed since the previous snapshot. A repository that does not exist or cannot be read is reported as such, and nothing is recorded for it.
+**You get:** the open issues of the repository, oldest first, each with its age, labels, number
+of comments, author and last update; the pull requests that close or mention it; and the commits
+on the default branch that name it. An issue whose closing pull request is merged is marked as
+probably fixed. Above them is what was opened and closed since the last time.
+
+Or ask for it, where puddlerouter is set up: "open issues in puddle-works/puddlerouter".
+
+The answer looks like this:
+
+```text
+octocat/hello-world: 2 open issues, oldest first. 1 looks already fixed.
+Since the last snapshot (2026-12-20 09:14 UTC): 1 opened, 1 closed.
+Opened: #41 Export fails on empty rows
+Closed: #17 Add a dark theme
+#3 Crash when the file is missing
+  212 days old; bug, help wanted; 4 comments; by alex; updated 2026-12-19
+  Probably fixed: closing pull request #38 was merged 2026-12-18
+  Mentioned by pull requests #29 (closed), #35 (open)
+  Named by 3 commits on main, the latest 1a2b3c4 from 2026-12-19
+#41 Export fails on empty rows
+  1 day old; no labels; 1 comment; by sam; updated 2026-12-21
+```
+
+Good to know:
+
+- **Only a merged closing pull request marks an issue as probably fixed.** That is one GitHub
+  lists under the issue's Development links. A mention or a commit is shown, but proves nothing.
+- **Every run that finds the repository counts**, however it was asked for. Ask twice in a row
+  and the second answer says nothing changed.
+- **At most the 100 oldest open issues are listed**; the answer says how many more there are.
+  What was opened and closed is told for all issues, listed or not. After more than 300 changes
+  of one kind the answer says there were too many to read them all.
+- **Commits are found by their message**, which must have the issue's number, as `#12` or
+  `owner/name#12`. The newest 1,000 commits are read; when that doesn't reach back to the oldest
+  listed issue, the answer says how far it does.
+- **An issue moved to another repository or deleted** leaves the list without being called closed.
+- When GitHub is slow, the answer says what was not checked. If it takes more than 7 seconds
+  for the list itself, the run fails and nothing is kept.
+- With no open issues, the answer is "No open issues."
 
 ## For the builder
 
@@ -24,9 +62,14 @@ Spec: [where it was agreed](http://127.0.0.1:3002/requests/9fda4a83-95ba-408a-a2
   `workflows/workflow-issue-snapshot.yaml`
 - Delivery method: `packaged_script`
 
-Create the model instance the workflow runs:
+It needs [`gh`](https://cli.github.com), signed in (`gh auth login`) as someone who can see
+the repositories you ask about. It has no settings and holds no token. It only reads GitHub.
+The titles of a private repository's issues are kept in swamp's data on this computer.
+
+Install it, and create the model instance the workflow runs:
 
 ```bash
+swamp extension pull @puddleworks/issue-snapshot
 swamp model create @puddleworks/issue-snapshot issue-snapshot-model
 ```
 
@@ -41,8 +84,11 @@ Test it:
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/issue_snapshot.ts
-$DENO test extensions/models/issue_snapshot_test.ts
+$DENO test --allow-read extensions/models/
 ```
+
+Each run is kept in swamp data as `snapshot-<GitHub's number for the repository>`, 100 versions
+of each. The recipe is `workflows/workflow-issue-snapshot-recipe.yaml`.
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
 dry run needs two repository secrets, `SWAMP_API_KEY` and

@@ -112,24 +112,16 @@ Anything on this list, or anything beyond the purpose above, needs a new
 spec. Do not add it here, and do not add permissions or secrets the
 settings above do not name.
 
-## Finishing the draft
+## How it is built
 
-1. Replace the `run` stub in `extensions/models/issue_snapshot.ts` with the
-   real behaviour. Keep the argument names: the workflow and the run form
-   depend on them.
-2. Give `ResultSchema.items` the shape of the output above, and add tests for
-   the behaviour to `extensions/models/issue_snapshot_test.ts`. Leave the
-   generated tests as they are: they stub `run`, so they keep passing. Tests
-   of the behaviour call `run` directly with working settings.
-3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
-   same flags to the "Test it" command in `README.md` and to the test commands
-   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
-   `test` target.
-4. `deno check` and `deno test` must pass before review.
-
-A web UI is Preact rendered on the server, written with `h()` in `.ts`,
-because the swamp registry rejects `.tsx`. The Factory's viewer works this
-way.
+- `extensions/models/issue_snapshot.ts`: the method, the report and what is kept.
+- `_lib/ask.ts` and `_lib/cli.ts`: every call to gh, within 7 seconds together. Queries and GETs
+  only.
+- `_lib/read.ts`: the list and the pull requests. `_lib/commits.ts`: the default branch's history.
+- `_lib/changes.ts`: opened, closed and reopened, from GitHub's own dates. Never work them out
+  from which issues are listed: an issue moves in and out of the oldest 100 without being opened
+  or closed.
+- `_lib/answer.ts`: the text. `_lib/testing.ts`: the made-up GitHub the tests use.
 
 ## Recipe
 
@@ -138,13 +130,9 @@ These phrases were agreed for this app:
 - "open issues in puddle-works/puddleworks-factory": puddle-works/puddleworks-factory's open issues, oldest first, with age, labels and comments, any that look already fixed, any named by commits on the default branch, and what changed since the last snapshot.
 - "open issues in puddle-works/puddlerouter": The same for puddle-works/puddlerouter.
 
-`workflows/workflow-issue-snapshot-recipe.yaml` sends them to `run`. To finish it:
-
-1. In its `puddlerouterRecipe` tag, set `each.line` to one line of the answer,
-   using fields of each item in `items`, like `{title}`, and make
-   `template` read as the answer should.
-2. You may widen `pattern`, but must not drop an example phrase.
-3. Readiness checks each phrase, and the build result reports how each went.
+`workflows/workflow-issue-snapshot-recipe.yaml` sends them to `run`. Its answer is the item's
+`text`, as one item, since the recipe engine cuts a list at 20 lines. Don't drop an example phrase
+from its `pattern`.
 
 A recipe calls one method, and has 10 s to answer before the router gives up on it.
 
@@ -160,10 +148,8 @@ A recipe calls one method, and has 10 s to answer before the router gives up on 
   the manifest's `workflows:` and remove the manifest's `puddlerouter-recipe` label.
   Readiness says so, and no example is reported.
 
-If the recipe's method changes nothing at all, add `effects-read` to the
-manifest's labels: the recipe then answers without asking first, and readiness
-runs it to time it. Otherwise readiness doesn't run it, so time it yourself on
-something safe.
+The manifest has the `effects-read` label, as the method only reads: the recipe answers without
+asking first.
 
 Whoever installs it needs the model instance `issue-snapshot-model`.
 A collective other than `@puddleworks` also needs an `allow:` entry in their
