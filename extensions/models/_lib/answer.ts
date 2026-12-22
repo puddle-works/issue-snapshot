@@ -77,6 +77,11 @@ function issueLines(i: IssueReport, repo: string, branch: string): string[] {
   } else if (i.closingLeft > 0) {
     lines.push(`  ${i.closingLeft} more closing pull requests not read`);
   }
+  if (i.closingLeft > 0 && !i.probablyFixed) {
+    lines.push(
+      `  Only the first ${i.closing.length} closing pull requests were checked for a merge`,
+    );
+  }
   const n = i.mentions.length;
   if (n > 0) {
     const what = i.moreMentions
@@ -146,7 +151,9 @@ function changeLines(r: Omit<Report, "text">, compared: Compared): string[] {
     }.`,
   ];
   if (partial) {
-    lines.push("There were too many changes to read them all.");
+    lines.push(
+      "Not all issues updated since then could be read, so there may be more.",
+    );
   }
   for (
     const [title, list, also] of [

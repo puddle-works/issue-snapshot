@@ -40,8 +40,9 @@ Good to know:
 - **Every run that finds the repository counts**, however it was asked for. Ask twice in a row
   and the second answer says nothing changed.
 - **At most the 100 oldest open issues are listed**; the answer says how many more there are.
-  What was opened and closed is told for all issues, listed or not. After more than 300 changes
-  of one kind the answer says there were too many to read them all.
+  What was opened and closed is told for all issues, listed or not. At most
+  300 open and 300 closed issues updated since the last time are read, a new comment included;
+  when there were more, or time ran out, the answer says so and the rest is not told later.
 - **Commits are found by their message**, which must have the issue's number, as `#12` or
   `owner/name#12`. The newest 1,000 commits are read; when that doesn't reach back to the oldest
   listed issue, the answer says how far it does.

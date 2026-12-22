@@ -10,7 +10,10 @@
  * `max` characters.
  */
 export function clean(text: string, max = 100): string {
-  const line = text.replace(/\s+/gu, " ").replace(/[\p{Cc}\p{Cf}]/gu, "")
+  const line = text.replace(/\s+/gu, " ").replace(
+    /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,
+    "",
+  )
     .replaceAll("${{", "$ {{").trim();
   const chars = [...line];
   return chars.length > max ? `${chars.slice(0, max).join("")}…` : line;

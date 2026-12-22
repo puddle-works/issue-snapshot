@@ -40,13 +40,23 @@ interface Commit {
 const FILTER =
   "[.[] | {sha: .sha, message: .commit.message, date: .commit.committer.date}]";
 
-/** The numbers of the issues of `repo` that a commit message names. */
+/**
+ * The numbers of the issues of `repo` that a commit message names: as `#12`,
+ * or as `owner/name#12` when that is `repo`.
+ */
 export function numbersIn(message: string, repo: string): Set<number> {
-  const name = repo.replace(/[.]/g, "\\.");
-  const found = message.matchAll(
-    new RegExp(`(?<![\\w/&#])(?:${name})?#(\\d+)(?!\\w)`, "gi"),
-  );
-  return new Set([...found].map((m) => Number(m[1])));
+  const numbers = new Set<number>();
+  for (
+    const [, before, number] of message.matchAll(
+      /(?<![\w./&#-])([\w./-]*)#(\d+)(?!\w)/g,
+    )
+  ) {
+    const named = before.includes("/")
+      ? before.toLowerCase() === repo.toLowerCase()
+      : !/\w$/.test(before);
+    if (named) numbers.add(Number(number));
+  }
+  return numbers;
 }
 
 /**

@@ -277,7 +277,19 @@ Deno.test("more pull requests than are read are said", async () => {
         (_, i) => ({ number: 50 + i, state: "OPEN" as const }),
       ),
     }),
-    "#69 (open) and 3 more",
+    "#69 (open) and 3 more\n  Only the first 20 closing pull requests were checked for a merge",
+  );
+  assertEquals(
+    (await lines({
+      closing: Array.from(
+        { length: 23 },
+        (_, i) => ({
+          number: 50 + i,
+          state: i ? "OPEN" as const : "MERGED" as const,
+        }),
+      ),
+    })).includes("were checked for a merge"),
+    false,
   );
 });
 
@@ -294,7 +306,7 @@ async function since(
   change();
   const text = await s.text(w);
   return text.split("\n").filter((l) =>
-    /^(Since|Opened|Closed|Reopened|Nothing|What|There)/.test(l)
+    /^(Since|Opened|Closed|Reopened|Nothing|What|There|Not all)/.test(l)
   ).join("\n");
 }
 const SINCE = "Since the last snapshot (2026-12-20 09:14 UTC)";
@@ -459,7 +471,10 @@ Deno.test("more than 300 changes: says so, and the run after is complete", async
     w.issues.push({ number: 999, createdAt: "2026-12-21T00:00:00Z" });
   }, s);
   assertStringIncludes(text, "at least 1 opened, at least 300 closed.");
-  assertStringIncludes(text, "There were too many changes to read them all.");
+  assertStringIncludes(
+    text,
+    "Not all issues updated since then could be read, so there may be more.",
+  );
   w.at("2026-12-22T13:00:00Z");
   find(w, 999).closedAt = "2026-12-22T12:30:00Z";
   assertStringIncludes(
@@ -477,7 +492,10 @@ Deno.test("time running out after a page of changes doesn't leave a lasting gap"
   w.answer = (op, nth) =>
     op === "ClosedSince" && nth > 0 ? { code: null, timedOut: true } : null;
   w.at(T2);
-  assertStringIncludes(await s.text(w), "at least 100 closed.");
+  assertStringIncludes(
+    await s.text(w),
+    "at least 100 closed.\nNot all issues updated",
+  );
   w.at("2026-12-22T13:00:00Z");
   assertStringIncludes(
     await s.text(w),
@@ -621,6 +639,7 @@ Deno.test("AC6: which messages name an issue", async () => {
       "Subject\n\nBody\nCloses: #147",
       "#146,#147",
       "fix-#147",
+      "...#147",
     ]
   ) assertEquals(await named(yes), 1, yes);
   for (
@@ -629,6 +648,12 @@ Deno.test("AC6: which messages name an issue", async () => {
       "#14",
       "other/repo#147",
       "other/example/widgets#147",
+      "my-example/widgets#147",
+      "my.example/widgets#147",
+      "example/widgets-#147",
+      "other/repo-#147",
+      "other/repo.#147",
+      "other/a/repo-#147",
       "&#147;",
       "a#147",
       "##147",
@@ -884,14 +909,14 @@ Deno.test("text from GitHub is made safe to show", async () => {
   const w = world([{
     number: 1,
     createdAt: T1,
-    title: "a\n#2 fake \u202e\u0007${{ vault.get('v', 'k') }}" +
+    title: "a\n#2 fake \u202e\u0007\u3164\u115f${{ vault.get('v', 'k') }}" +
       "x".repeat(300),
     labels: ["one\ntwo"],
   }]);
   const s = new Store();
   const text = await s.text(w);
   assertEquals(text.match(/^#/gm)?.length, 1);
-  for (const bad of ["${{", "\u202e", "\u0007"]) {
+  for (const bad of ["${{", "\u202e", "\u0007", "\u3164", "\u115f"]) {
     assertEquals(text.includes(bad), false);
   }
   assertStringIncludes(text, "one two;");
