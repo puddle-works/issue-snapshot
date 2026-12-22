@@ -1,0 +1,133 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "7e13a390-c02b-4313-9dbe-93f8655f3f27",
+    "title": "Recipe wanted: https://github.com/puddle-works/puddlerouter/issues/44 - is this done?",
+    "initialDescription": "https://github.com/puddle-works/puddlerouter/issues/44 - is this done?\n\npuddlerouter routed this turn deterministic, but no built-in recipe or\nallowlisted extension could answer it.\nSearched for: https github com puddle-works\nFound: @puddleworks/puddlerouter-recipes-github, @puddleworks/puddle-canary-serve, @puddleworks/puddleworks-factory\nLogged by puddlerouter (puddlerouter:f187e3862ada607b).",
+    "currentProcess": "",
+    "url": "http://127.0.0.1:3002/requests/7e13a390-c02b-4313-9dbe-93f8655f3f27"
+  },
+  "specification": {
+    "version": 2,
+    "problemStatement": "To find out whether a GitHub issue is done, I open it by hand and work out from its state, close reason, linked pull requests and closing commit whether the fix actually landed. An issue can be closed as not planned or as a duplicate, or still be open when its fix has already merged, so the state alone does not answer the question. Fixes now mostly go straight to main, so the commit that closed the issue is often the only sign of the fix.",
+    "desiredOutcome": "A new read-only method and recipe in @puddleworks/issue-snapshot that for one GitHub issue say whether it is done: its state and close reason, what closed it (a pull request, a commit, or a person by hand), each linked pull request with its state and merge commit, and a one-line verdict (done, closed without a fix, open with a merged fix, or not done). The recipe answers \"https://github.com/puddle-works/puddlerouter/issues/44 - is this done?\" without calling a model. The extension's existing method, recipe and snapshots stay as they are.",
+    "scope": {
+      "in": [
+        "One issue in one GitHub repository the signed-in gh can read, named by its URL or by repo and number",
+        "The issue's state, close reason (completed, not planned, duplicate) and close date",
+        "What closed the issue: a pull request, a commit (with its id), or a person by hand",
+        "Pull requests linked to the issue as closing it, each with its state, merged or not, and merge commit",
+        "A verdict, the first that fits: closed without a fix (closed as not planned or as a duplicate, whatever is linked); done (closed as completed); open with a merged fix (open, and a linked pull request is merged); not done (any other open issue)",
+        "A number that turns out to be a pull request: one line that says so, with its state and, when merged, its merge commit"
+      ],
+      "out": [
+        "Closing, reopening, commenting on or labelling the issue",
+        "Filing new issues or closing superseded ones (#85)",
+        "Waiting for or merging pull requests (#84)",
+        "Searching many issues at once, such as the issues raised today (#19)",
+        "Looking for commits that name an issue without having closed it: the open-issues answer of the same extension does that"
+      ]
+    },
+    "constraints": [
+      "Read-only: it changes nothing on GitHub and nothing but its own swamp data",
+      "Answered without calling any model",
+      "Uses the GitHub access already set up on the machine; no token value is ever recorded in data, logs or answers"
+    ],
+    "assumptions": [
+      "The gh CLI is installed and signed in with read access to the repositories asked about",
+      "GitHub's closing references (closedByPullRequestsReferences) list the pull requests that fix an issue",
+      "GitHub's closed event names the commit or pull request that closed an issue, and names neither when a person closed it by hand"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"https://github.com/puddle-works/puddlerouter/issues/44 - is this done?\", it answers the state and close reason of puddle-works/puddlerouter issue 44, what closed it, each linked pull request with its state and merge commit, and a one-line verdict"
+      },
+      {
+        "id": "AC2",
+        "text": "Asked \"https://github.com/puddle-works/puddleworks-capture/issues/89 - is this done?\", it answers the same for that issue, which a commit closed, with that commit's id"
+      },
+      {
+        "id": "AC3",
+        "text": "An issue closed as not planned or as a duplicate is reported as closed without a fix, not as done, even when a linked pull request is merged"
+      },
+      {
+        "id": "AC4",
+        "text": "An open issue with a linked pull request that has merged is reported as open with a merged fix, naming the PR and merge commit"
+      },
+      {
+        "id": "AC5",
+        "text": "When the issue has no linked pull requests, the answer says \"No pull request is linked to this issue.\" after its state and what closed it. A closed-as-completed one is still done; when a person closed it by hand, the verdict adds that GitHub shows no commit or pull request for the fix"
+      },
+      {
+        "id": "AC6",
+        "text": "An issue or repository that does not exist is reported as not found, not as an error trace"
+      },
+      {
+        "id": "AC7",
+        "text": "It makes no change on GitHub"
+      },
+      {
+        "id": "AC8",
+        "text": "A number that is a pull request is answered as one: that it is a pull request and not an issue, its state and, when merged, its merge commit"
+      },
+      {
+        "id": "AC9",
+        "text": "The existing \"open issues in OWNER/NAME\" answer and its stored snapshots are unchanged"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "https://github.com/puddle-works/puddlerouter/issues/44 - is this done?",
+          "answer": "Issue 44 in puddle-works/puddlerouter: its state and close reason, what closed it, each linked pull request with its state and merge commit, and whether it is done."
+        },
+        {
+          "phrase": "https://github.com/puddle-works/puddleworks-capture/issues/89 - is this done?",
+          "answer": "Issue 89 in puddle-works/puddleworks-capture: its state and close reason, the commit that closed it, each linked pull request with its state and merge commit, and whether it is done."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "repo",
+          "shape": "repo"
+        },
+        {
+          "name": "number",
+          "shape": "int"
+        }
+      ],
+      "whenEmpty": "No pull request is linked to this issue.",
+      "candidateExtensions": [
+        "@puddleworks/issue-snapshot"
+      ]
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    },
+    "changeSummary": "Built into issue-snapshot; shows what closed the issue, says when a number is a pull request, replaces the second phrase, and puts the verdicts in a fixed order."
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "owner",
+      "email": ""
+    },
+    "agreedAt": "2026-12-22T17:23:26.798Z",
+    "specHash": "b63203f7a5de3f9833747a7f440ad90e1b9af14f2d50473fbbd69803549cd0fc"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "owner",
+      "email": ""
+    },
+    {
+      "role": "observer",
+      "name": "Intake Bot",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-22T17:23:29.196Z"
+}
